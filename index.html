@@ -1,0 +1,1878 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lumber Yard Flatbed Load Planner</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17202a;
+      --muted: #5d6875;
+      --line: #d6dde6;
+      --panel: #ffffff;
+      --soft: #eef3f8;
+      --field: #f7f9fb;
+      --brand: #1f6f78;
+      --brand-dark: #15525a;
+      --accent: #b86b2b;
+      --good: #1f7a4d;
+      --warn: #a16300;
+      --bad: #b42318;
+      --shadow: 0 12px 30px rgba(23, 32, 42, 0.10);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #e8edf2;
+      color: var(--ink);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    header {
+      background: #fbfcfd;
+      border-bottom: 1px solid var(--line);
+      padding: 18px 24px;
+    }
+
+    .header-inner {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1500px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 34px);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .subhead {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .main-grid {
+      max-width: 1500px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 24px 28px;
+      display: grid;
+      grid-template-columns: minmax(330px, 430px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfd;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.2;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 5px;
+    }
+
+    .field.span-2 {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--field);
+      border-radius: 6px;
+      color: var(--ink);
+      padding: 10px 11px;
+      min-height: 42px;
+    }
+
+    input:focus,
+    select:focus {
+      outline: 3px solid rgba(31, 111, 120, 0.18);
+      border-color: var(--brand);
+      background: #ffffff;
+    }
+
+    .btn {
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-weight: 750;
+      color: #ffffff;
+      background: var(--brand);
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--brand-dark);
+    }
+
+    .btn.secondary {
+      color: var(--ink);
+      background: #dde7ee;
+    }
+
+    .btn.secondary:hover {
+      background: #cfdee8;
+    }
+
+    .btn.danger {
+      color: var(--bad);
+      background: #f8dedb;
+    }
+
+    .btn.danger:hover {
+      background: #efcbc6;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .bunk-table-wrap,
+    .result-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 680px;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 9px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f2f6f9;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .remove-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      color: var(--bad);
+      background: #f9e7e4;
+      font-weight: 900;
+    }
+
+    .workspace {
+      display: grid;
+      gap: 18px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfd;
+      padding: 12px;
+      min-height: 82px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      margin-top: 7px;
+      font-size: clamp(18px, 2vw, 26px);
+      font-weight: 850;
+      line-height: 1.05;
+    }
+
+    .metric-note {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      background: #e4f4ec;
+      color: var(--good);
+    }
+
+    .status.warn {
+      background: #fff1d7;
+      color: var(--warn);
+    }
+
+    .status.bad {
+      background: #f9dedb;
+      color: var(--bad);
+    }
+
+    .trailer-stage {
+      padding: 16px;
+      background:
+        linear-gradient(90deg, rgba(23, 32, 42, 0.05) 1px, transparent 1px) 0 0 / 8.333% 100%,
+        #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .trailer-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 7 / 2.15;
+      min-height: 235px;
+      border: 4px solid #293642;
+      border-radius: 6px;
+      background:
+        linear-gradient(90deg, rgba(41, 54, 66, 0.08) 1px, transparent 1px) 0 0 / 10% 100%,
+        linear-gradient(0deg, rgba(41, 54, 66, 0.05) 1px, transparent 1px) 0 0 / 100% 25%,
+        #edf2f6;
+    }
+
+    .trailer-front,
+    .trailer-rear {
+      position: absolute;
+      top: 8px;
+      z-index: 5;
+      padding: 4px 7px;
+      border-radius: 5px;
+      background: rgba(23, 32, 42, 0.82);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .trailer-front {
+      left: 8px;
+    }
+
+    .trailer-rear {
+      right: 8px;
+    }
+
+    .center-line {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      border-left: 2px dashed rgba(184, 107, 43, 0.8);
+      z-index: 4;
+    }
+
+    .center-line span {
+      position: absolute;
+      top: 38px;
+      left: 8px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .bunk-block {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(23, 32, 42, 0.32);
+      border-radius: 5px;
+      color: #ffffff;
+      font-size: clamp(10px, 1.15vw, 14px);
+      line-height: 1.05;
+      text-align: center;
+      font-weight: 850;
+      padding: 4px;
+      overflow: hidden;
+      min-width: 34px;
+      min-height: 28px;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.28);
+    }
+
+    .bunk-block small {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .bunk-block.stacked {
+      box-shadow:
+        4px 4px 0 rgba(23, 32, 42, 0.22),
+        8px 8px 0 rgba(23, 32, 42, 0.10);
+      outline: 2px solid rgba(255, 255, 255, 0.72);
+      outline-offset: -5px;
+    }
+
+    .stack-badge {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      min-width: 70px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 5px;
+      background: #ffcf33;
+      color: #17202a;
+      font-size: 13px;
+      font-weight: 950;
+      text-shadow: none;
+      box-shadow: 0 2px 8px rgba(23, 32, 42, 0.25);
+    }
+
+    .overlap-badge {
+      position: absolute;
+      left: 5px;
+      bottom: 5px;
+      min-width: 82px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 5px;
+      background: #17202a;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 950;
+      text-shadow: none;
+      box-shadow: 0 2px 8px rgba(23, 32, 42, 0.25);
+    }
+
+    .height-badge {
+      position: absolute;
+      left: 5px;
+      top: 5px;
+      min-width: 78px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 5px;
+      background: #b42318;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 950;
+      text-shadow: none;
+      box-shadow: 0 2px 8px rgba(23, 32, 42, 0.25);
+    }
+
+    .stack-note {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 40;
+      max-width: min(360px, calc(100% - 16px));
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(23, 32, 42, 0.86);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .stack-callouts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .stack-callout {
+      border: 2px solid var(--accent);
+      border-radius: 8px;
+      background: #fff7ed;
+      padding: 10px 11px;
+      font-size: 13px;
+    }
+
+    .stack-callout strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #7b3f11;
+      font-size: 13px;
+    }
+
+    .side-views {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .side-view {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .side-view-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      background: #f2f6f9;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .side-view-frame {
+      position: relative;
+      height: 190px;
+      border-bottom: 5px solid #293642;
+      background:
+        linear-gradient(90deg, rgba(41, 54, 66, 0.08) 1px, transparent 1px) 0 0 / 10% 100%,
+        linear-gradient(0deg, rgba(41, 54, 66, 0.06) 1px, transparent 1px) 0 0 / 100% 25%,
+        #edf2f6;
+    }
+
+    .side-bunk {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 42px;
+      min-height: 30px;
+      border: 2px solid rgba(23, 32, 42, 0.34);
+      border-radius: 5px;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1.05;
+      text-align: center;
+      padding: 4px;
+      overflow: hidden;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 2px 5px rgba(23, 32, 42, 0.18);
+    }
+
+    .side-bunk.stack-top {
+      border: 4px solid #ffcf33;
+    }
+
+    .side-bunk.same-level-overlap {
+      background-image: repeating-linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.16) 0,
+        rgba(255, 255, 255, 0.16) 8px,
+        transparent 8px,
+        transparent 16px
+      );
+    }
+
+    .side-bunk.too-tall {
+      border: 4px solid #b42318;
+    }
+
+    .side-bunk small {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .side-empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .legend {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .message-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .message {
+      border-left: 4px solid var(--good);
+      background: #edf8f3;
+      padding: 10px 11px;
+      border-radius: 6px;
+      color: #174d34;
+      font-size: 13px;
+    }
+
+    .message.warn {
+      border-color: var(--warn);
+      background: #fff6e6;
+      color: #674400;
+    }
+
+    .message.bad {
+      border-color: var(--bad);
+      background: #fdecea;
+      color: #7a271a;
+    }
+
+    .empty {
+      min-height: 180px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      padding: 20px;
+    }
+
+    .print-only {
+      display: none;
+    }
+
+    @media (max-width: 1060px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      header,
+      .main-grid {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      .header-inner {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .header-actions {
+        justify-content: stretch;
+      }
+
+      .header-actions .btn {
+        flex: 1 1 auto;
+      }
+
+      .form-grid,
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .side-views {
+        grid-template-columns: 1fr;
+      }
+
+      .trailer-frame {
+        min-height: 300px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+
+      header,
+      .panel.input-panel,
+      .btn,
+      .remove-btn {
+        display: none !important;
+      }
+
+      .main-grid {
+        display: block;
+        padding: 0;
+      }
+
+      .panel {
+        box-shadow: none;
+        border: 0;
+      }
+
+      .print-only {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="header-inner">
+        <div>
+          <h1>Lumber Yard Flatbed Load Planner</h1>
+          <p class="subhead">Enter bunk dimensions and weight, then get a practical front-to-rear loading plan for the selected trailer.</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn secondary" id="sampleBtn" type="button">Stacked example</button>
+          <button class="btn secondary" id="tryLayoutBtn" type="button">Try another layout</button>
+          <button class="btn secondary" id="clearBtn" type="button">Clear</button>
+          <button class="btn" id="printBtn" type="button">Print plan</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="panel input-panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Inputs</h2>
+        </div>
+        <div class="panel-body">
+          <form id="plannerForm">
+            <div class="form-grid">
+              <div class="field span-2">
+                <label for="trailerPreset">Trailer</label>
+                <select id="trailerPreset">
+                  <option value="48,8.5,48000">48 ft flatbed</option>
+                  <option value="40,8.5,42000">40 ft flatbed</option>
+                  <option value="53,8.5,50000">53 ft flatbed</option>
+                  <option value="custom">Custom trailer</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="trailerLength">Length ft</label>
+                <input id="trailerLength" type="text" inputmode="decimal" value="48">
+              </div>
+              <div class="field">
+                <label for="trailerWidth">Width ft</label>
+                <input id="trailerWidth" type="text" inputmode="decimal" value="8.5">
+              </div>
+              <div class="field span-2">
+                <label for="maxPayload">Max payload lbs</label>
+                <input id="maxPayload" type="text" inputmode="decimal" value="48000">
+              </div>
+            </div>
+
+            <hr style="border:0;border-top:1px solid var(--line);margin:18px 0;">
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="bunkId">Bunk ID</label>
+                <input id="bunkId" type="text" value="SPF-2x4-16" list="bunkIdSuggestions">
+                <datalist id="bunkIdSuggestions"></datalist>
+              </div>
+              <div class="field">
+                <label for="quantity">Qty</label>
+                <input id="quantity" type="number" min="1" step="1" value="1">
+              </div>
+              <div class="field">
+                <label for="bunkLength">Length ft</label>
+                <input id="bunkLength" type="text" inputmode="decimal" value="16">
+              </div>
+              <div class="field">
+                <label for="bunkWidth">Width ft</label>
+                <input id="bunkWidth" type="text" inputmode="decimal" value="4">
+              </div>
+              <div class="field">
+                <label for="bunkHeight">Height ft</label>
+                <input id="bunkHeight" type="text" inputmode="decimal" value="4">
+              </div>
+              <div class="field">
+                <label for="bunkWeight">Weight lbs</label>
+                <input id="bunkWeight" type="text" inputmode="decimal" value="3200">
+              </div>
+            </div>
+            <div class="button-row">
+              <button class="btn" type="submit">Add bunk</button>
+              <button class="btn secondary" id="optimizeBtn" type="button">Recalculate</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Load diagram</h2>
+            <span class="status" id="statusBadge">Ready</span>
+          </div>
+          <div class="panel-body">
+            <div class="metrics" id="metrics"></div>
+            <div class="trailer-stage" style="margin-top:14px;">
+              <div class="trailer-frame" id="trailerFrame">
+                <div class="trailer-front">Front</div>
+                <div class="trailer-rear">Rear</div>
+                <div class="center-line"><span>Center</span></div>
+                <div class="empty" id="emptyDiagram">Add bunks to generate a loading plan.</div>
+              </div>
+              <div class="legend" id="legend"></div>
+              <div class="side-views">
+                <div class="side-view">
+                  <div class="side-view-title"><span>Left side view</span><span>Front to rear</span></div>
+                  <div class="side-view-frame" id="leftSideFrame"></div>
+                </div>
+                <div class="side-view">
+                  <div class="side-view-title"><span>Right side view</span><span>Front to rear</span></div>
+                  <div class="side-view-frame" id="rightSideFrame"></div>
+                </div>
+              </div>
+              <div class="stack-callouts" id="stackCallouts"></div>
+            </div>
+            <div class="message-list" id="messages"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Bunks to load</h2>
+          </div>
+          <div class="panel-body">
+            <div class="bunk-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>SKU / Product</th>
+                    <th>Qty</th>
+                    <th>Length</th>
+                    <th>Width</th>
+                    <th>Height</th>
+                    <th>Total weight</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="bunkRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Loading positions</h2>
+          </div>
+          <div class="panel-body">
+            <p class="print-only">Lumber Yard Flatbed Load Planner</p>
+            <div class="result-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Load order</th>
+                    <th>Bunk</th>
+                    <th>Front station</th>
+                    <th>Rear station</th>
+                    <th>Side / stack</th>
+                    <th>Weight</th>
+                  </tr>
+                </thead>
+                <tbody id="positionRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const colors = ["#1f6f78", "#875a9b", "#2f7d47", "#b86b2b", "#345c8a", "#8d4e45", "#557437", "#6d637b"];
+    const MAX_STACK_LAYERS = 3;
+    const MAX_STACK_HEIGHT = 8;
+    const BUNK_SPEC_STORAGE_KEY = "lumberYardLoadPlanner.bunkSpecs";
+    const LAYOUT_STRATEGIES = [
+      { name: "Balanced center", sort: "weightDesc", rowOrder: "centerHeavy", mirrorSides: false },
+      { name: "Length matched", sort: "lengthDesc", rowOrder: "centerHeavy", mirrorSides: true },
+      { name: "Light over heavy", sort: "weightAsc", rowOrder: "centerHeavy", mirrorSides: false },
+      { name: "SKU grouped", sort: "sku", rowOrder: "sequential", mirrorSides: true },
+      { name: "Rear alternate", sort: "lengthAsc", rowOrder: "reverse", mirrorSides: false }
+    ];
+    const state = {
+      layoutIndex: 0,
+      specCatalog: loadSpecCatalog(),
+      bunks: [
+        { id: "SPF-2x4-16", length: 16, width: 4, height: 4, weight: 3200 },
+        { id: "SPF-2x4-16", length: 16, width: 4, height: 4, weight: 3200 },
+        { id: "SPF-2x6-12", length: 12, width: 4, height: 4, weight: 2800 },
+        { id: "LVL-20", length: 20, width: 4, height: 3.5, weight: 5000 },
+        { id: "PLY-8", length: 8, width: 4, height: 3.5, weight: 2100 },
+        { id: "Decking-16", length: 16, width: 4, height: 4, weight: 3100 },
+        { id: "Cedar-14", length: 14, width: 4, height: 3.5, weight: 2600 },
+        { id: "Trim-10", length: 10, width: 4, height: 3, weight: 1700 }
+      ]
+    };
+
+    const els = {
+      form: document.getElementById("plannerForm"),
+      trailerPreset: document.getElementById("trailerPreset"),
+      trailerLength: document.getElementById("trailerLength"),
+      trailerWidth: document.getElementById("trailerWidth"),
+      maxPayload: document.getElementById("maxPayload"),
+      bunkId: document.getElementById("bunkId"),
+      bunkIdSuggestions: document.getElementById("bunkIdSuggestions"),
+      quantity: document.getElementById("quantity"),
+      bunkLength: document.getElementById("bunkLength"),
+      bunkWidth: document.getElementById("bunkWidth"),
+      bunkHeight: document.getElementById("bunkHeight"),
+      bunkWeight: document.getElementById("bunkWeight"),
+      bunkRows: document.getElementById("bunkRows"),
+      positionRows: document.getElementById("positionRows"),
+      trailerFrame: document.getElementById("trailerFrame"),
+      leftSideFrame: document.getElementById("leftSideFrame"),
+      rightSideFrame: document.getElementById("rightSideFrame"),
+      emptyDiagram: document.getElementById("emptyDiagram"),
+      metrics: document.getElementById("metrics"),
+      messages: document.getElementById("messages"),
+      statusBadge: document.getElementById("statusBadge"),
+      legend: document.getElementById("legend"),
+      stackCallouts: document.getElementById("stackCallouts"),
+      sampleBtn: document.getElementById("sampleBtn"),
+      tryLayoutBtn: document.getElementById("tryLayoutBtn"),
+      clearBtn: document.getElementById("clearBtn"),
+      printBtn: document.getElementById("printBtn"),
+      optimizeBtn: document.getElementById("optimizeBtn")
+    };
+
+    function numberValue(input) {
+      return parseYardNumber(input.value);
+    }
+
+    function parseYardNumber(value) {
+      const raw = String(value || "").trim().toLowerCase();
+      if (!raw) return 0;
+      const cleaned = raw
+        .replaceAll(",", "")
+        .replaceAll("feet", "ft")
+        .replaceAll("foot", "ft")
+        .replaceAll("inches", "in")
+        .replaceAll("inch", "in")
+        .replace(/[”"]/g, " in")
+        .replace(/[’']/g, " ft")
+        .replace(/-/g, " ");
+      const feetMatch = cleaned.match(/(-?\d+(?:\.\d+)?)\s*ft/);
+      const inchMatch = cleaned.match(/(-?\d+(?:\.\d+)?)\s*in/);
+      if (feetMatch || inchMatch) {
+        return (feetMatch ? Number.parseFloat(feetMatch[1]) : 0) + (inchMatch ? Number.parseFloat(inchMatch[1]) / 12 : 0);
+      }
+
+      const parts = cleaned.split(/\s+/).filter(Boolean);
+      let total = 0;
+      let found = false;
+      parts.forEach((part) => {
+        if (part.includes("/")) {
+          const [top, bottom] = part.split("/").map(Number);
+          if (Number.isFinite(top) && Number.isFinite(bottom) && bottom) {
+            total += top / bottom;
+            found = true;
+          }
+        } else {
+          const parsed = Number.parseFloat(part);
+          if (Number.isFinite(parsed)) {
+            total += parsed;
+            found = true;
+          }
+        }
+      });
+      return found ? total : 0;
+    }
+
+    function trailer() {
+      return {
+        length: numberValue(els.trailerLength),
+        width: numberValue(els.trailerWidth),
+        maxPayload: numberValue(els.maxPayload)
+      };
+    }
+
+    function formatFeet(value) {
+      return `${value.toFixed(value % 1 === 0 ? 0 : 1)} ft`;
+    }
+
+    function formatPounds(value) {
+      return `${Math.round(value).toLocaleString()} lbs`;
+    }
+
+    function productColor(item) {
+      const key = productKey(item);
+      let hash = 0;
+      for (let i = 0; i < key.length; i += 1) {
+        hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
+      }
+      return colors[Math.abs(hash) % colors.length];
+    }
+
+    function productKey(item) {
+      if (typeof item === "object" && item) {
+        return String(item.baseSku || item.id || "").toLowerCase();
+      }
+      return String(item || "").toLowerCase();
+    }
+
+    function catalogKey(id) {
+      return productKey(id).trim();
+    }
+
+    function loadSpecCatalog() {
+      try {
+        return JSON.parse(localStorage.getItem(BUNK_SPEC_STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function saveSpecCatalog() {
+      localStorage.setItem(BUNK_SPEC_STORAGE_KEY, JSON.stringify(state.specCatalog));
+      renderBunkIdSuggestions();
+    }
+
+    function rememberBunkSpec(bunk) {
+      const key = catalogKey(bunk.id);
+      if (!key) return;
+      state.specCatalog[key] = {
+        length: bunk.length,
+        width: bunk.width,
+        height: bunk.height,
+        weight: bunk.weight
+      };
+      saveSpecCatalog();
+    }
+
+    function seedCatalogFromBunks(bunks) {
+      bunks.forEach(rememberBunkSpec);
+    }
+
+    function fillSpecFromBunkId() {
+      const key = catalogKey(els.bunkId.value);
+      const spec = state.specCatalog[key];
+      if (!spec) return false;
+      els.bunkLength.value = formatInputNumber(spec.length);
+      els.bunkWidth.value = formatInputNumber(spec.width);
+      els.bunkHeight.value = formatInputNumber(spec.height);
+      els.bunkWeight.value = formatInputNumber(spec.weight);
+      setMessages([{ type: "good", text: `Filled saved specs for ${els.bunkId.value.trim()}.` }]);
+      return true;
+    }
+
+    function formatInputNumber(value) {
+      return Number(value).toFixed(Number(value) % 1 === 0 ? 0 : 2).replace(/\.?0+$/, "");
+    }
+
+    function renderBunkIdSuggestions() {
+      els.bunkIdSuggestions.innerHTML = "";
+      Object.keys(state.specCatalog)
+        .sort()
+        .forEach((key) => {
+          const option = document.createElement("option");
+          option.value = key;
+          els.bunkIdSuggestions.appendChild(option);
+        });
+    }
+
+    function renderBunkRows() {
+      els.bunkRows.innerHTML = "";
+      if (!state.bunks.length) {
+        els.bunkRows.innerHTML = `<tr><td colspan="7">No bunks added yet.</td></tr>`;
+        return;
+      }
+
+      groupedBunks().forEach((group) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${escapeHtml(group.id)}</td>
+          <td>${group.qty}</td>
+          <td>${formatFeet(group.length)}</td>
+          <td>${formatFeet(group.width)}</td>
+          <td>${formatFeet(group.height)}</td>
+          <td>${formatPounds(group.totalWeight)}</td>
+          <td><button class="remove-btn" type="button" aria-label="Remove ${escapeHtml(group.id)}" data-key="${escapeHtml(group.key)}">x</button></td>
+        `;
+        els.bunkRows.appendChild(row);
+      });
+    }
+
+    function groupedBunks() {
+      const groups = new Map();
+      state.bunks.forEach((bunk) => {
+        const displayId = bunk.baseSku || bunk.id;
+        const key = `${displayId}|${bunk.length}|${bunk.width}|${bunk.height}|${bunk.weight}`;
+        if (!groups.has(key)) {
+          groups.set(key, {
+            key,
+            id: displayId,
+            length: bunk.length,
+            width: bunk.width,
+            height: bunk.height,
+            weight: bunk.weight,
+            qty: 0,
+            totalWeight: 0
+          });
+        }
+        const group = groups.get(key);
+        group.qty += 1;
+        group.totalWeight += bunk.weight;
+      });
+      return [...groups.values()];
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function addBunkFromForm(event) {
+      event.preventDefault();
+      const qty = Math.max(1, Math.floor(numberValue(els.quantity)));
+      const baseId = els.bunkId.value.trim() || `Bunk ${state.bunks.length + 1}`;
+      const bunk = {
+        id: baseId,
+        length: numberValue(els.bunkLength),
+        width: numberValue(els.bunkWidth),
+        height: numberValue(els.bunkHeight),
+        weight: numberValue(els.bunkWeight)
+      };
+
+      if (!bunk.length || !bunk.width || !bunk.height || !bunk.weight) {
+        setMessages([{ type: "bad", text: "Enter length, width, height, and weight before adding a bunk." }]);
+        return;
+      }
+
+      rememberBunkSpec(bunk);
+      for (let i = 0; i < qty; i += 1) {
+        state.bunks.push({
+          ...bunk,
+          id: qty > 1 ? `${baseId}-${i + 1}` : baseId,
+          baseSku: baseId
+        });
+      }
+      state.layoutIndex = 0;
+      renderAll();
+    }
+
+    function planLoad() {
+      const t = trailer();
+      const messages = [];
+      const strategy = activeLayoutStrategy();
+      const totalWeight = state.bunks.reduce((sum, bunk) => sum + bunk.weight, 0);
+
+      if (!state.bunks.length) {
+        return { placements: [], rows: [], messages, totalWeight, usedLength: 0, balanceOffset: 0, centerOfLoad: 0, stackLayers: 1 };
+      }
+
+      if (!t.length || !t.width || !t.maxPayload) {
+        messages.push({
+          type: "bad",
+          text: "Enter trailer length, width, and max payload before calculating the load."
+        });
+        return { placements: [], rows: [], messages, totalWeight, usedLength: 0, balanceOffset: 0, centerOfLoad: 0, stackLayers: 1 };
+      }
+
+      state.bunks.forEach((bunk) => {
+        if (bunk.length > t.length) {
+          messages.push({
+            type: "warn",
+            text: `${bunk.id} is longer than the deck. The plan still shows it, but it needs overhang or a different loading decision.`
+          });
+        }
+        if (bunk.width > t.width) {
+          messages.push({
+            type: "warn",
+            text: `${bunk.id} is wider than the trailer. The plan shows it as overlapping the deck width.`
+          });
+        }
+      });
+
+      const sorted = sortBunksForLayout(state.bunks, strategy);
+      const rows = [];
+
+      sorted.forEach((bunk, bunkIndex) => {
+        let bestRow = null;
+        let bestRemaining = Infinity;
+        rows.forEach((row) => {
+          const remaining = t.width - row.usedWidth - bunk.width;
+          if (remaining >= -0.0001 && remaining < bestRemaining) {
+            bestRow = row;
+            bestRemaining = remaining;
+          }
+        });
+
+        if (!bestRow) {
+          bestRow = { bunks: [], usedWidth: 0, length: 0, weight: 0 };
+          rows.push(bestRow);
+        }
+
+        bestRow.bunks.push({ ...bunk, originalIndex: bunkIndex, sideStart: bestRow.usedWidth });
+        bestRow.usedWidth += bunk.width;
+        bestRow.length = Math.max(bestRow.length, bunk.length);
+        bestRow.weight += bunk.weight;
+      });
+
+      applySideMirroring(rows, strategy);
+      const arrangedRows = arrangeRowsForLayout(balanceSingleRowsOntoMiddle(rows, t, messages), strategy);
+      const baseRows = arrangedRows.filter((row) => !row.overlayOnBase);
+      const totalLength = (baseRows.length ? baseRows : arrangedRows).reduce((sum, row) => sum + row.length, 0);
+      if (totalLength > t.length + 0.0001) {
+        messages.push({
+          type: "warn",
+          text: `Single-layer loading would need ${formatFeet(totalLength)}. This plan stacks rows; middle overlap is only used over the seam between left and right lower bunks.`
+        });
+      }
+
+      if (totalWeight > t.maxPayload) {
+        messages.push({
+          type: "warn",
+          text: `Total weight is ${formatPounds(totalWeight)}, which is over the ${formatPounds(t.maxPayload)} payload limit.`
+        });
+      }
+
+      const forcedLayerCount = 1 + Math.max(0, ...arrangedRows.flatMap((row) => row.bunks.map((bunk) => bunk.forceLayer || 0)));
+      const stackLayers = Math.min(MAX_STACK_LAYERS, Math.max(1, forcedLayerCount, Math.ceil(totalLength / Math.max(t.length, 1))));
+      if (totalLength > t.length * MAX_STACK_LAYERS + 0.0001) {
+        messages.push({
+          type: "bad",
+          text: `This load needs more than three trailer-length rows. The app will not overlap product front-to-rear; only center-seam overlap is allowed.`
+        });
+      }
+      const layerLengths = new Array(stackLayers).fill(0);
+      const layerMaxHeights = new Array(stackLayers).fill(0);
+      const hasOverlayRows = arrangedRows.some((row) => row.overlayOnBase);
+      arrangedRows.filter((row) => !row.overlayOnBase).forEach((row) => {
+        const rowHeight = rowMaxHeight(row);
+        const forcedLayer = row.bunks.every((bunk) => bunk.forceLayer !== undefined) ? Math.min(...row.bunks.map((bunk) => bunk.forceLayer)) : null;
+        let layer = forcedLayer !== null && forcedLayer < stackLayers ? forcedLayer : 0;
+        if (forcedLayer === null && !(hasOverlayRows && totalLength <= t.length + 0.0001)) {
+          const candidates = layerLengths
+            .map((length, index) => ({ index, length }))
+            .filter((candidate) => candidate.index === 0 || canAddRowToLayer(rowHeight, candidate.index, layerLengths, layerMaxHeights));
+          layer = candidates.sort((a, b) => a.length - b.length || a.index - b.index)[0]?.index || 0;
+          if (layer === 0 && stackLayers > 1 && rowHeight + layerMaxHeights[0] > MAX_STACK_HEIGHT) {
+            messages.push({
+              type: "warn",
+              text: `${row.bunks.map((bunk) => bunk.id).join(", ")} cannot be stacked over the existing bottom layer without going over ${formatFeet(MAX_STACK_HEIGHT)}. Keeping it on the bottom/unstacked.`
+            });
+          }
+        }
+        row.stackLayer = layer;
+        layerLengths[layer] += row.length;
+        layerMaxHeights[layer] = Math.max(layerMaxHeights[layer], rowHeight);
+      });
+
+      const layerRows = Array.from({ length: stackLayers }, () => []);
+      arrangedRows.filter((row) => !row.overlayOnBase).forEach((row) => layerRows[row.stackLayer].push(row));
+      layerRows.forEach((rowsForLayer, layer) => {
+        const layerLength = layerLengths[layer];
+        if (layerLength > t.length + 0.0001) {
+          messages.push({
+            type: "bad",
+            text: `Stack level ${layer + 1} needs ${formatFeet(layerLength)} of deck length. Product would have to overlap front-to-rear, which is not allowed.`
+          });
+        }
+
+        let cursor = Math.max(0, (t.length - layerLength) / 2);
+        rowsForLayer.forEach((row, index) => {
+          row.start = cursor;
+          row.end = row.start + row.length;
+          cursor += row.length;
+        });
+      });
+
+      const placedBaseRows = arrangedRows.filter((row) => !row.overlayOnBase && Number.isFinite(row.start));
+      const baseStart = placedBaseRows.length ? Math.min(...placedBaseRows.map((row) => row.start)) : 0;
+      const baseEnd = placedBaseRows.length ? Math.max(...placedBaseRows.map((row) => row.end)) : t.length;
+      arrangedRows.filter((row) => row.overlayOnBase).forEach((row) => {
+        const centeredStart = (baseStart + baseEnd) / 2 - row.length / 2;
+        row.start = Math.max(0, Math.min(centeredStart, Math.max(0, t.length - row.length)));
+        row.end = row.start + row.length;
+        const overlappedBaseRows = placedBaseRows.filter((baseRow) => rangesOverlap(row.start, row.end, baseRow.start, baseRow.end));
+        const highestLayerBelow = overlappedBaseRows.reduce((highest, baseRow) => Math.max(highest, baseRow.stackLayer || 0), 0);
+        row.stackLayer = Math.min(MAX_STACK_LAYERS - 1, highestLayerBelow + 1);
+        if (highestLayerBelow + 1 >= MAX_STACK_LAYERS) {
+          messages.push({
+            type: "bad",
+            text: `${row.bunks.map((bunk) => bunk.id).join(", ")} would have to sit above an already stacked area, creating more than ${MAX_STACK_LAYERS} layers.`
+          });
+        }
+      });
+
+      const actualStackLayers = Math.max(stackLayers, 1 + Math.max(0, ...arrangedRows.map((row) => row.stackLayer || 0)));
+      const placements = [];
+
+      arrangedRows.forEach((row) => {
+        row.bunks.forEach((bunk) => {
+          const lengthPosition = positionedBunkLength(bunk, row);
+          const sidePosition = positionedBunkSide(bunk, row, t);
+          placements.push({
+            ...bunk,
+            rowStart: lengthPosition.rowStart,
+            rowEnd: lengthPosition.rowEnd,
+            stationStart: row.start,
+            stationEnd: row.end,
+            sideStart: sidePosition.sideStart,
+            sideEnd: sidePosition.sideEnd,
+            middleOverlap: sidePosition.middleOverlap,
+            stackLayer: row.stackLayer,
+            stackLayers: actualStackLayers,
+            color: productColor(bunk)
+          });
+        });
+      });
+
+      const centerOfLoad = placements.reduce((sum, bunk) => {
+        return sum + ((bunk.rowStart + bunk.rowEnd) / 2) * bunk.weight;
+      }, 0) / Math.max(totalWeight, 1);
+      const balanceOffset = centerOfLoad - (t.length / 2);
+      const frontWeight = placements
+        .filter((bunk) => ((bunk.rowStart + bunk.rowEnd) / 2) <= t.length / 2)
+        .reduce((sum, bunk) => sum + bunk.weight, 0);
+      const rearWeight = totalWeight - frontWeight;
+      const balanceTolerance = Math.max(2, t.length * 0.08);
+      const checkedPlacements = annotateStackQuantities(placements, t);
+      const tallestStack = checkedPlacements.reduce((max, bunk) => Math.max(max, bunk.totalStackHeight || bunk.height), 0);
+
+      if (tallestStack > MAX_STACK_HEIGHT) {
+        messages.push({
+          type: "bad",
+          text: `One stacked spot is ${formatFeet(tallestStack)} high. Nothing should be over ${formatFeet(MAX_STACK_HEIGHT)} high.`
+        });
+      }
+      if (checkedPlacements.some((bunk) => bunk.invalidMiddleOverlap)) {
+        messages.push({
+          type: "bad",
+          text: "A middle overlap must sit over two lower bunks: one on the left side and one on the right side."
+        });
+      }
+
+      if (messages.every((message) => message.type !== "bad")) {
+        if (Math.abs(balanceOffset) <= balanceTolerance) {
+          messages.push({
+            type: "good",
+            text: `Balanced for general flatbed loading. Center of load is ${Math.abs(balanceOffset).toFixed(1)} ft ${balanceOffset < 0 ? "ahead of" : "behind"} trailer center.`
+          });
+        } else {
+          messages.push({
+            type: "warn",
+            text: `Usable, but the load is ${Math.abs(balanceOffset).toFixed(1)} ft ${balanceOffset < 0 ? "front-heavy" : "rear-heavy"}. Consider stacking a heavier bunk closer to center.`
+          });
+        }
+      }
+      messages.push({
+        type: "good",
+        text: `Layout option: ${strategy.name}. Use Try another layout to cycle through other workable arrangements.`
+      });
+
+      return {
+        placements,
+        rows: arrangedRows,
+        messages,
+        totalWeight,
+        usedLength: totalLength,
+        balanceOffset,
+        centerOfLoad,
+        frontWeight,
+        rearWeight,
+        stackLayers: actualStackLayers
+      };
+    }
+
+    function activeLayoutStrategy() {
+      return LAYOUT_STRATEGIES[state.layoutIndex % LAYOUT_STRATEGIES.length];
+    }
+
+    function sortBunksForLayout(bunks, strategy) {
+      const withIndex = bunks.map((bunk, index) => ({ ...bunk, inputIndex: index }));
+      const comparers = {
+        weightDesc: (a, b) => b.weight - a.weight || b.length - a.length || a.inputIndex - b.inputIndex,
+        weightAsc: (a, b) => a.weight - b.weight || b.length - a.length || a.inputIndex - b.inputIndex,
+        lengthDesc: (a, b) => b.length - a.length || b.weight - a.weight || a.inputIndex - b.inputIndex,
+        lengthAsc: (a, b) => a.length - b.length || b.weight - a.weight || a.inputIndex - b.inputIndex,
+        sku: (a, b) => productKey(a).localeCompare(productKey(b)) || b.length - a.length || a.inputIndex - b.inputIndex
+      };
+      return withIndex.sort(comparers[strategy.sort] || comparers.weightDesc);
+    }
+
+    function applySideMirroring(rows, strategy) {
+      if (!strategy.mirrorSides) return;
+      rows.forEach((row, rowIndex) => {
+        if (rowIndex % 2 === 0 || row.bunks.length < 2) return;
+        const reversed = [...row.bunks].reverse();
+        let sideCursor = 0;
+        reversed.forEach((bunk) => {
+          bunk.sideStart = sideCursor;
+          sideCursor += bunk.width;
+        });
+        row.bunks = reversed;
+      });
+    }
+
+    function arrangeRowsForLayout(rows, strategy) {
+      if (strategy.rowOrder === "sequential") return rows;
+      if (strategy.rowOrder === "reverse") return [...rows].reverse();
+      if (strategy.rowOrder === "lightCenter") return arrangeRowsCenterLight(rows);
+      return arrangeRowsCenterHeavy(rows);
+    }
+
+    function positionedBunkLength(bunk, row) {
+      const extraLength = Math.max(0, row.length - bunk.length);
+      const rowStart = row.start + extraLength / 2;
+      return {
+        rowStart,
+        rowEnd: rowStart + bunk.length
+      };
+    }
+
+    function rowMaxHeight(row) {
+      return row.bunks.reduce((max, bunk) => Math.max(max, bunk.height), 0);
+    }
+
+    function canAddRowToLayer(rowHeight, layer, layerLengths, layerMaxHeights) {
+      if (layer === 0) return true;
+      const lowerLayersReady = layerLengths.slice(0, layer).every((length) => length > 0);
+      if (!lowerLayersReady) return false;
+      const lowerHeight = layerMaxHeights.slice(0, layer).reduce((sum, height) => sum + height, 0);
+      return lowerHeight + rowHeight <= MAX_STACK_HEIGHT;
+    }
+
+    function balanceSingleRowsOntoMiddle(rows, t, messages) {
+      const workingRows = rows.map((row) => ({
+        ...row,
+        bunks: row.bunks.map((bunk) => ({ ...bunk }))
+      }));
+      const supportRows = workingRows.filter((row) => row.bunks.length >= 2 && row.usedWidth >= t.width * 0.8);
+      const singleRows = workingRows.filter((row) => row.bunks.length === 1);
+
+      singleRows.forEach((singleRow) => {
+        if (singleRow.overlayOnBase || singleRow.bunks.length !== 1) return;
+        const bunk = singleRow.bunks[0];
+        const tallestSupport = supportRows.reduce((max, row) => Math.max(max, rowMaxHeight(row)), 0);
+        if (tallestSupport + bunk.height > MAX_STACK_HEIGHT) return;
+        const support = supportRows.find((row) => {
+          if (Math.max(row.length, bunk.length) > t.length) return false;
+          const supportHeight = Math.max(...row.bunks.map((supportBunk) => supportBunk.height));
+          return supportHeight + bunk.height <= MAX_STACK_HEIGHT;
+        });
+
+        if (!support) return;
+
+        bunk.forceLayer = 1;
+        bunk.forceMiddleOverlap = true;
+        singleRow.overlayOnBase = true;
+        singleRow.usedWidth = bunk.width;
+        singleRow.weight = bunk.weight;
+        messages.push({
+          type: "good",
+          text: `${bunk.id} was centered on top of the lower bunks to shorten the load and improve balance.`
+        });
+      });
+
+      return workingRows;
+    }
+
+    function positionedBunkSide(bunk, row, t) {
+      const shouldUseMiddleOverlap = (bunk.forceMiddleOverlap || (row.stackLayer > 0 && row.bunks.length === 1)) && bunk.width <= t.width;
+      if (shouldUseMiddleOverlap) {
+        const sideStart = Math.max(0, (t.width - bunk.width) / 2);
+        return {
+          sideStart,
+          sideEnd: sideStart + bunk.width,
+          middleOverlap: true
+        };
+      }
+
+      return {
+        sideStart: bunk.sideStart,
+        sideEnd: bunk.sideStart + bunk.width,
+        middleOverlap: false
+      };
+    }
+
+    function arrangeRowsCenterHeavy(rows) {
+      const sorted = [...rows].sort((a, b) => b.weight - a.weight);
+      const ordered = new Array(sorted.length);
+      const slots = Array.from({ length: sorted.length }, (_, index) => index)
+        .sort((a, b) => Math.abs(a - (sorted.length - 1) / 2) - Math.abs(b - (sorted.length - 1) / 2));
+
+      sorted.forEach((row, index) => {
+        ordered[slots[index]] = row;
+      });
+      return ordered.filter(Boolean);
+    }
+
+    function arrangeRowsCenterLight(rows) {
+      const sorted = [...rows].sort((a, b) => a.weight - b.weight);
+      const ordered = new Array(sorted.length);
+      const slots = Array.from({ length: sorted.length }, (_, index) => index)
+        .sort((a, b) => Math.abs(a - (sorted.length - 1) / 2) - Math.abs(b - (sorted.length - 1) / 2));
+
+      sorted.forEach((row, index) => {
+        ordered[slots[index]] = row;
+      });
+      return ordered.filter(Boolean);
+    }
+
+    function renderDiagram(plan) {
+      els.trailerFrame.querySelectorAll(".bunk-block, .stack-note").forEach((node) => node.remove());
+      els.emptyDiagram.style.display = plan.placements.length ? "none" : "grid";
+      const t = trailer();
+      const displayPlacements = annotateStackQuantities(plan.placements, t);
+
+      displayPlacements.forEach((bunk) => {
+        const block = document.createElement("div");
+        block.className = `bunk-block ${bunk.stackQty > 1 ? "stacked" : ""}`;
+        block.style.left = `${Math.max(0, (bunk.rowStart / t.length) * 100)}%`;
+        block.style.width = `${Math.max(4, ((bunk.rowEnd - bunk.rowStart) / t.length) * 100)}%`;
+        block.style.top = `${Math.max(0, (bunk.sideStart / t.width) * 100)}%`;
+        block.style.height = `${Math.max(14, ((bunk.sideEnd - bunk.sideStart) / t.width) * 100)}%`;
+        block.style.background = bunk.color;
+        block.style.zIndex = String(10 + bunk.stackLayer);
+        block.style.borderColor = bunk.tooTall || bunk.invalidMiddleOverlap ? "#b42318" : bunk.stackQty > 1 ? "#ffcf33" : "rgba(23, 32, 42, 0.32)";
+        block.style.borderWidth = bunk.tooTall || bunk.invalidMiddleOverlap || bunk.stackQty > 1 ? "4px" : "2px";
+        block.title = `${bunk.id}: ${formatFeet(bunk.rowStart)} to ${formatFeet(bunk.rowEnd)}, layer ${bunk.stackLayer + 1}, ${formatPounds(bunk.weight)}`;
+        block.innerHTML = `
+          ${(bunk.tooTall || bunk.invalidMiddleOverlap) && bunk.isTopOfStack ? `<span class="height-badge">${bunk.tooTall ? "OVER 8 FT" : "BAD OVERLAP"}</span>` : ""}
+          ${bunk.stackQty > 1 && bunk.isTopOfStack ? `<span class="stack-badge">${bunk.sameSkuStack ? `${bunk.stackQty} HIGH` : "TOP LAYER"}</span>` : ""}
+          ${bunk.overlapQty > 0 ? `<span class="overlap-badge">MIDDLE OVERLAP</span>` : ""}
+          <span>${escapeHtml(bunk.id)}<small>${bunk.stackQty > 1 ? `${bunk.stackLayer === 0 ? "bottom layer" : "top layer"} | ` : ""}${bunk.overlapQty > 0 ? `middle overlap | ` : ""}${bunk.tooTall ? `${formatFeet(bunk.totalStackHeight)} total | ` : ""}${formatPounds(bunk.weight)}</small></span>
+        `;
+        els.trailerFrame.appendChild(block);
+      });
+
+      if ((plan.stackLayers || 1) > 1) {
+        const note = document.createElement("div");
+        note.className = "stack-note";
+        note.textContent = "Max 8 ft total stack height. Yellow marks top-layer placement; black means center-seam overlap; red means too tall.";
+        els.trailerFrame.appendChild(note);
+      }
+
+      els.legend.innerHTML = `
+        <span>Deck: ${formatFeet(t.length)} long x ${formatFeet(t.width)} wide</span>
+        <span>${plan.stackLayers > 1 ? `Side views show real height only; striped blocks mean same-level overlap, not another stack.` : `Loaded from front station 0 to rear station ${formatFeet(t.length)}`}</span>
+      `;
+      renderSideViews(displayPlacements);
+      renderStackCallouts({ ...plan, placements: displayPlacements });
+    }
+
+    function renderSideViews(placements) {
+      const t = trailer();
+      const maxLayers = Math.max(1, ...placements.map((bunk) => bunk.stackLayer + 1));
+      renderSideView(els.leftSideFrame, placements.filter((bunk) => visibleOnSide(bunk, t, "left")), t, maxLayers, "No bunks visible on left side.");
+      renderSideView(els.rightSideFrame, placements.filter((bunk) => visibleOnSide(bunk, t, "right")), t, maxLayers, "No bunks visible on right side.");
+    }
+
+    function visibleOnSide(bunk, t, side) {
+      const center = t.width / 2;
+      const leftOverlap = Math.max(0, Math.min(bunk.sideEnd, center) - Math.max(bunk.sideStart, 0));
+      const rightOverlap = Math.max(0, Math.min(bunk.sideEnd, t.width) - Math.max(bunk.sideStart, center));
+      const threshold = Math.min(1, Math.max(0.25, bunk.width * 0.25));
+
+      if (side === "left") {
+        return leftOverlap >= threshold || (leftOverlap > 0 && rightOverlap > 0 && leftOverlap >= rightOverlap * 0.55);
+      }
+      return rightOverlap >= threshold || (leftOverlap > 0 && rightOverlap > 0 && rightOverlap >= leftOverlap * 0.55);
+    }
+
+    function renderSideView(frame, placements, t, maxLayers, emptyText) {
+      frame.innerHTML = "";
+      if (!placements.length) {
+        const empty = document.createElement("div");
+        empty.className = "side-empty";
+        empty.textContent = emptyText;
+        frame.appendChild(empty);
+        return;
+      }
+
+      buildSideViewGroups(placements)
+        .sort((a, b) => a.stackLayer - b.stackLayer || a.rowStart - b.rowStart)
+        .forEach((group) => {
+          const layerHeight = 100 / maxLayers;
+          const block = document.createElement("div");
+          block.className = `side-bunk ${group.isStackTop ? "stack-top" : ""} ${group.tooTall ? "too-tall" : ""} ${group.ids.length > 1 ? "same-level-overlap" : ""}`;
+          block.style.left = `${Math.max(0, (group.rowStart / t.length) * 100)}%`;
+          block.style.width = `${Math.max(4, ((group.rowEnd - group.rowStart) / t.length) * 100)}%`;
+          block.style.bottom = `${group.stackLayer * layerHeight}%`;
+          block.style.height = `${Math.max(28, layerHeight - 4)}%`;
+          block.style.background = group.color;
+          block.style.zIndex = String(10 + group.stackLayer * 4);
+          block.title = `${group.ids.join(", ")}: side view, ${group.stackLayer === 0 ? "bottom" : `stack level ${group.stackLayer + 1}`}`;
+          block.innerHTML = `
+            <span>${escapeHtml(group.label)}<small>${group.stackLayer === 0 ? "bottom layer" : group.sameSkuStack ? `${group.stackQty} high` : "top layer"}${group.ids.length > 1 ? ` | ${group.ids.length} overlap same level` : ""}${group.tooTall ? ` | ${formatFeet(group.totalStackHeight)} total` : ""}</small></span>
+          `;
+          frame.appendChild(block);
+        });
+    }
+
+    function buildSideViewGroups(placements) {
+      const byLayer = new Map();
+      placements.forEach((bunk) => {
+        if (!byLayer.has(bunk.stackLayer)) byLayer.set(bunk.stackLayer, []);
+        byLayer.get(bunk.stackLayer).push(bunk);
+      });
+
+      const groups = [];
+      byLayer.forEach((layerBunks) => {
+        [...layerBunks].sort((a, b) => a.rowStart - b.rowStart || a.rowEnd - b.rowEnd).forEach((bunk) => {
+          const last = groups.length ? groups[groups.length - 1] : null;
+          if (!last || last.stackLayer !== bunk.stackLayer || bunk.rowStart >= last.rowEnd - 0.01) {
+            groups.push({
+              rowStart: bunk.rowStart,
+              rowEnd: bunk.rowEnd,
+              stackLayer: bunk.stackLayer,
+              color: bunk.color,
+              ids: [bunk.id],
+              stackQty: bunk.stackQty,
+              sameSkuStack: bunk.sameSkuStack,
+              isStackTop: bunk.stackQty > 1 && bunk.isTopOfStack,
+              tooTall: bunk.tooTall,
+              totalStackHeight: bunk.totalStackHeight
+            });
+          } else {
+            last.rowStart = Math.min(last.rowStart, bunk.rowStart);
+            last.rowEnd = Math.max(last.rowEnd, bunk.rowEnd);
+            last.ids.push(bunk.id);
+            last.stackQty = Math.max(last.stackQty || 1, bunk.stackQty || 1);
+            last.sameSkuStack = Boolean(last.sameSkuStack && bunk.sameSkuStack);
+            last.isStackTop = last.isStackTop || (bunk.stackQty > 1 && bunk.isTopOfStack);
+            last.tooTall = last.tooTall || bunk.tooTall;
+            last.totalStackHeight = Math.max(last.totalStackHeight || 0, bunk.totalStackHeight || 0);
+          }
+        });
+      });
+      groups.forEach((group) => {
+        group.label = group.ids.length > 2 ? `${group.ids[0]} + ${group.ids.length - 1} more` : group.ids.join(" + ");
+      });
+      return groups;
+    }
+
+    function annotateStackQuantities(placements, t = trailer()) {
+      return placements.map((bunk) => {
+        const overlapping = placements.filter((other) => footprintsOverlap(bunk, other));
+        const topLayer = Math.max(...overlapping.map((other) => other.stackLayer));
+        const stackLayerCount = new Set(overlapping.map((other) => other.stackLayer)).size;
+        const heightByLayer = new Map();
+        overlapping.forEach((other) => {
+          heightByLayer.set(other.stackLayer, Math.max(heightByLayer.get(other.stackLayer) || 0, other.height));
+        });
+        const totalStackHeight = [...heightByLayer.values()].reduce((sum, height) => sum + height, 0);
+        const overlappingOthers = overlapping.filter((other) => other !== bunk);
+        const below = overlappingOthers.filter((other) => other.stackLayer < bunk.stackLayer);
+        const above = overlappingOthers.filter((other) => other.stackLayer > bunk.stackLayer);
+        const center = t.width / 2;
+        const lowerSupports = below.filter((other) => rangesOverlap(bunk.rowStart, bunk.rowEnd, other.rowStart, other.rowEnd));
+        const hasLeftSupport = lowerSupports.some((other) => (other.sideStart + other.sideEnd) / 2 < center);
+        const hasRightSupport = lowerSupports.some((other) => (other.sideStart + other.sideEnd) / 2 >= center);
+        const isValidMiddleOverlap = !bunk.middleOverlap || (hasLeftSupport && hasRightSupport);
+        const sameSkuStack = stackLayerCount > 1 && new Set(overlapping.map((other) => productKey(other))).size === 1;
+        return {
+          ...bunk,
+          stackQty: stackLayerCount,
+          sameSkuStack,
+          isTopOfStack: bunk.stackLayer === topLayer,
+          overlapQty: bunk.middleOverlap ? lowerSupports.length : 0,
+          belowQty: below.length,
+          aboveQty: above.length,
+          overlapNames: bunk.middleOverlap ? lowerSupports.map((other) => other.id) : [],
+          totalStackHeight,
+          tooTall: totalStackHeight > MAX_STACK_HEIGHT,
+          invalidMiddleOverlap: !isValidMiddleOverlap
+        };
+      });
+    }
+
+    function footprintsOverlap(a, b) {
+      return rangesOverlap(a.rowStart, a.rowEnd, b.rowStart, b.rowEnd) && rangesOverlap(a.sideStart, a.sideEnd, b.sideStart, b.sideEnd);
+    }
+
+    function rangesOverlap(aStart, aEnd, bStart, bEnd) {
+      const overlap = Math.min(aEnd, bEnd) - Math.max(aStart, bStart);
+      return overlap > 0.01;
+    }
+
+    function renderStackCallouts(plan) {
+      els.stackCallouts.innerHTML = "";
+      const stacked = plan.placements
+        .filter((bunk) => (bunk.stackQty > 1 && bunk.isTopOfStack) || bunk.overlapQty > 0)
+        .sort((a, b) => a.stackLayer - b.stackLayer || a.rowStart - b.rowStart || a.sideStart - b.sideStart);
+
+      stacked.forEach((bunk) => {
+        const title = bunk.overlapQty > 0
+          ? `${bunk.sameSkuStack ? `${bunk.stackQty} HIGH` : "TOP LAYER"} / MIDDLE OVERLAP: ${escapeHtml(bunk.id)}`
+          : `${bunk.sameSkuStack ? `${bunk.stackQty} HIGH` : "TOP LAYER"}: ${escapeHtml(bunk.id)}`;
+        const overlapText = bunk.overlapQty > 0
+          ? ` Middle overlap over lower bunks: ${escapeHtml(bunk.overlapNames.join(", "))}.`
+          : " No middle overlap.";
+        const item = document.createElement("div");
+        item.className = "stack-callout";
+        item.innerHTML = `
+          <strong>${title}</strong>
+          Total stack height at this spot is ${formatFeet(bunk.totalStackHeight)}${bunk.tooTall ? " - OVER 8 FT" : ""}. This bunk is at ${formatFeet(bunk.rowStart)}-${formatFeet(bunk.rowEnd)} from front, ${formatFeet(bunk.sideStart)}-${formatFeet(bunk.sideEnd)} from left side.${overlapText}
+        `;
+        els.stackCallouts.appendChild(item);
+      });
+    }
+
+    function renderMetrics(plan) {
+      const t = trailer();
+      const capacityUsed = t.maxPayload ? (plan.totalWeight / t.maxPayload) * 100 : 0;
+      const lengthUsed = t.length ? (plan.usedLength / t.length) * 100 : 0;
+      const balanceText = plan.placements.length ? `${Math.abs(plan.balanceOffset).toFixed(1)} ft` : "0 ft";
+      const direction = plan.balanceOffset < -0.1 ? "front-heavy" : plan.balanceOffset > 0.1 ? "rear-heavy" : "centered";
+      els.metrics.innerHTML = `
+        ${metric("Total weight", formatPounds(plan.totalWeight), `${capacityUsed.toFixed(0)}% of payload`)}
+        ${metric("Deck length", formatFeet(plan.usedLength), `${Math.max(0, lengthUsed).toFixed(0)}% used`)}
+        ${metric("Balance offset", balanceText, direction)}
+        ${metric("Bunks", String(state.bunks.length), `${plan.rows.length || 0} row${plan.rows.length === 1 ? "" : "s"}, ${plan.stackLayers || 1} layer${plan.stackLayers === 1 ? "" : "s"} | ${activeLayoutStrategy().name}`)}
+      `;
+    }
+
+    function metric(label, value, note) {
+      return `
+        <div class="metric">
+          <div class="metric-label">${label}</div>
+          <div class="metric-value">${value}</div>
+          <div class="metric-note">${note}</div>
+        </div>
+      `;
+    }
+
+    function renderPositions(plan) {
+      els.positionRows.innerHTML = "";
+      if (!plan.placements.length) {
+        els.positionRows.innerHTML = `<tr><td colspan="6">No loading positions yet.</td></tr>`;
+        return;
+      }
+
+      annotateStackQuantities(plan.placements)
+        .sort((a, b) => a.rowStart - b.rowStart || a.sideStart - b.sideStart)
+        .forEach((bunk, index) => {
+          const stackText = bunk.stackQty > 1
+            ? `${bunk.stackLayer === 0 ? "bottom layer" : "top layer"}, ${bunk.belowQty ? `${bunk.belowQty} below` : "nothing below"}, ${bunk.aboveQty ? `${bunk.aboveQty} above` : "nothing above"}`
+            : "single";
+          const overlapText = bunk.overlapQty
+            ? `; middle overlap over: ${escapeHtml(bunk.overlapNames.join(", "))}`
+            : "";
+          const heightText = bunk.stackQty > 1
+            ? `; total stack height ${formatFeet(bunk.totalStackHeight)}${bunk.tooTall ? " - OVER 8 FT" : ""}`
+            : "";
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${escapeHtml(bunk.id)}</td>
+            <td>${formatFeet(bunk.rowStart)}</td>
+            <td>${formatFeet(bunk.rowEnd)}</td>
+            <td>${formatFeet(bunk.sideStart)} to ${formatFeet(bunk.sideEnd)} from left; ${stackText}${heightText}${overlapText}</td>
+            <td>${formatPounds(bunk.weight)}</td>
+          `;
+          els.positionRows.appendChild(row);
+        });
+    }
+
+    function setMessages(messages) {
+      els.messages.innerHTML = "";
+      messages.forEach((message) => {
+        const item = document.createElement("div");
+        item.className = `message ${message.type === "good" ? "" : message.type}`;
+        item.textContent = message.text;
+        els.messages.appendChild(item);
+      });
+    }
+
+    function renderStatus(plan) {
+      const hasBad = plan.messages.some((message) => message.type === "bad");
+      const hasWarn = plan.messages.some((message) => message.type === "warn");
+      els.statusBadge.className = `status ${hasBad ? "bad" : hasWarn ? "warn" : ""}`;
+      els.statusBadge.textContent = hasBad ? "Does not fit" : hasWarn ? "Check balance" : state.bunks.length ? "Loadable" : "Ready";
+    }
+
+    function renderAll() {
+      renderBunkRows();
+      const plan = planLoad();
+      renderMetrics(plan);
+      renderDiagram(plan);
+      renderPositions(plan);
+      setMessages(plan.messages);
+      renderStatus(plan);
+    }
+
+    function loadSample() {
+      state.layoutIndex = 0;
+      state.bunks = [
+        { id: "SPF-2x4-16", length: 16, width: 4, height: 4, weight: 3200 },
+        { id: "SPF-2x4-16-B", length: 16, width: 4, height: 4, weight: 3300 },
+        { id: "SPF-2x6-12", length: 12, width: 4, height: 4, weight: 2800 },
+        { id: "OSB-8", length: 8, width: 4, height: 3.5, weight: 2100 },
+        { id: "LVL-20", length: 20, width: 4, height: 3.5, weight: 5000 },
+        { id: "Treated-12", length: 12, width: 4, height: 4, weight: 3600 },
+        { id: "Decking-16", length: 16, width: 4, height: 4, weight: 3100 },
+        { id: "Cedar-14", length: 14, width: 4, height: 3.5, weight: 2600 },
+        { id: "Trim-10", length: 10, width: 4, height: 3, weight: 1700 }
+      ];
+      seedCatalogFromBunks(state.bunks);
+      renderAll();
+    }
+
+    seedCatalogFromBunks(state.bunks);
+    renderBunkIdSuggestions();
+
+    els.form.addEventListener("submit", addBunkFromForm);
+    els.bunkId.addEventListener("change", fillSpecFromBunkId);
+    els.bunkId.addEventListener("blur", fillSpecFromBunkId);
+    els.bunkId.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        fillSpecFromBunkId();
+        els.quantity.focus();
+      }
+    });
+    els.optimizeBtn.addEventListener("click", renderAll);
+    els.tryLayoutBtn.addEventListener("click", () => {
+      state.layoutIndex = (state.layoutIndex + 1) % LAYOUT_STRATEGIES.length;
+      renderAll();
+    });
+    els.sampleBtn.addEventListener("click", loadSample);
+    els.clearBtn.addEventListener("click", () => {
+      state.bunks = [];
+      state.layoutIndex = 0;
+      renderAll();
+    });
+    els.printBtn.addEventListener("click", () => window.print());
+
+    els.bunkRows.addEventListener("click", (event) => {
+      if (!event.target.matches(".remove-btn")) return;
+      const key = event.target.dataset.key;
+      state.bunks = state.bunks.filter((bunk) => `${bunk.baseSku || bunk.id}|${bunk.length}|${bunk.width}|${bunk.height}|${bunk.weight}` !== key);
+      renderAll();
+    });
+
+    els.trailerPreset.addEventListener("change", () => {
+      const value = els.trailerPreset.value;
+      if (value === "custom") return;
+      const [length, width, payload] = value.split(",");
+      els.trailerLength.value = length;
+      els.trailerWidth.value = width;
+      els.maxPayload.value = payload;
+      renderAll();
+    });
+
+    [els.trailerLength, els.trailerWidth, els.maxPayload].forEach((input) => {
+      input.addEventListener("input", () => {
+        els.trailerPreset.value = "custom";
+        renderAll();
+      });
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
